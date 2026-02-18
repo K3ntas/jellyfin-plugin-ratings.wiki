@@ -1,6 +1,6 @@
 # API Documentation
 
-The Ratings plugin exposes a RESTful API for all functionality. All endpoints require Jellyfin authentication.
+The Ratings plugin exposes a RESTful API for all functionality. All endpoints require Jellyfin authentication unless noted.
 
 ---
 
@@ -54,17 +54,6 @@ curl -X POST "http://localhost:8096/Ratings/Items/abc123/Rating?rating=8" \
 
 Get rating statistics for a media item.
 
-**Parameters:**
-| Name | Type | Location | Description |
-|------|------|----------|-------------|
-| itemId | GUID | Path | The media item ID |
-
-**Example:**
-```bash
-curl "http://localhost:8096/Ratings/Items/abc123/Stats" \
-  -H "Authorization: MediaBrowser Token=\"your-token\""
-```
-
 **Response:**
 ```json
 {
@@ -83,17 +72,6 @@ curl "http://localhost:8096/Ratings/Items/abc123/Stats" \
 
 Get all user ratings for a media item.
 
-**Parameters:**
-| Name | Type | Location | Description |
-|------|------|----------|-------------|
-| itemId | GUID | Path | The media item ID |
-
-**Example:**
-```bash
-curl "http://localhost:8096/Ratings/Items/abc123/DetailedRatings" \
-  -H "Authorization: MediaBrowser Token=\"your-token\""
-```
-
 **Response:**
 ```json
 {
@@ -102,13 +80,7 @@ curl "http://localhost:8096/Ratings/Items/abc123/DetailedRatings" \
       "userId": "user-guid-1",
       "userName": "John",
       "rating": 8,
-      "timestamp": "2025-12-30T10:00:00Z"
-    },
-    {
-      "userId": "user-guid-2",
-      "userName": "Jane",
-      "rating": 7,
-      "timestamp": "2025-12-29T15:30:00Z"
+      "timestamp": "2026-02-18T10:00:00Z"
     }
   ]
 }
@@ -122,39 +94,15 @@ curl "http://localhost:8096/Ratings/Items/abc123/DetailedRatings" \
 
 Delete the current user's rating for a media item.
 
-**Parameters:**
-| Name | Type | Location | Description |
-|------|------|----------|-------------|
-| itemId | GUID | Path | The media item ID |
-
-**Example:**
-```bash
-curl -X DELETE "http://localhost:8096/Ratings/Items/abc123/Rating" \
-  -H "Authorization: MediaBrowser Token=\"your-token\""
-```
-
-**Response:** `200 OK` on success
-
 ---
 
 ## Notification Endpoints
 
 ### Get Notifications
 
-**GET** `/Ratings/Notifications`
+**GET** `/Ratings/Notifications?since={ISO8601}`
 
 Get new media notifications since a timestamp.
-
-**Parameters:**
-| Name | Type | Location | Description |
-|------|------|----------|-------------|
-| since | ISO8601 | Query | Timestamp to get notifications after |
-
-**Example:**
-```bash
-curl "http://localhost:8096/Ratings/Notifications?since=2025-12-30T10:00:00Z" \
-  -H "Authorization: MediaBrowser Token=\"your-token\""
-```
 
 **Response:**
 ```json
@@ -167,7 +115,7 @@ curl "http://localhost:8096/Ratings/Notifications?since=2025-12-30T10:00:00Z" \
       "year": 1999,
       "type": "Movie",
       "imageUrl": "/Items/item-guid/Images/Primary",
-      "createdAt": "2025-12-30T12:00:00Z"
+      "createdAt": "2026-02-18T12:00:00Z"
     }
   ]
 }
@@ -181,37 +129,13 @@ curl "http://localhost:8096/Ratings/Notifications?since=2025-12-30T10:00:00Z" \
 
 Send a test notification with a random media item from the library.
 
-**Example:**
-```bash
-curl -X POST "http://localhost:8096/Ratings/Notifications/Test" \
-  -H "Authorization: MediaBrowser Token=\"admin-token\""
-```
-
-**Response:** `200 OK` with notification data
-
 ---
 
 ### Get Plugin Config
 
 **GET** `/Ratings/Config`
 
-Get the plugin configuration.
-
-**Example:**
-```bash
-curl "http://localhost:8096/Ratings/Config" \
-  -H "Authorization: MediaBrowser Token=\"your-token\""
-```
-
-**Response:**
-```json
-{
-  "enableNotifications": true,
-  "enableRequestButton": true,
-  "enableNetflixView": false,
-  "groupEpisodes": true
-}
-```
+Get the plugin configuration (AllowAnonymous).
 
 ---
 
@@ -220,8 +144,6 @@ curl "http://localhost:8096/Ratings/Config" \
 ### Create Request
 
 **POST** `/Ratings/Requests`
-
-Create a new media request.
 
 **Body:**
 ```json
@@ -232,16 +154,6 @@ Create a new media request.
 }
 ```
 
-**Example:**
-```bash
-curl -X POST "http://localhost:8096/Ratings/Requests" \
-  -H "Authorization: MediaBrowser Token=\"your-token\"" \
-  -H "Content-Type: application/json" \
-  -d '{"title":"The Matrix 5","type":"Movie","notes":"Coming out next year"}'
-```
-
-**Response:** `200 OK` with created request
-
 ---
 
 ### Get All Requests
@@ -250,54 +162,13 @@ curl -X POST "http://localhost:8096/Ratings/Requests" \
 
 Get all media requests (users see their own, admins see all).
 
-**Example:**
-```bash
-curl "http://localhost:8096/Ratings/Requests" \
-  -H "Authorization: MediaBrowser Token=\"your-token\""
-```
-
-**Response:**
-```json
-{
-  "requests": [
-    {
-      "id": "request-guid",
-      "userId": "user-guid",
-      "userName": "John",
-      "title": "The Matrix 5",
-      "type": "Movie",
-      "notes": "Coming out next year",
-      "status": "Pending",
-      "requestedAt": "2025-12-30T10:00:00Z",
-      "completedAt": null,
-      "mediaLink": null
-    }
-  ]
-}
-```
-
 ---
 
 ### Update Request Status (Admin Only)
 
-**POST** `/Ratings/Requests/{requestId}/Status`
+**POST** `/Ratings/Requests/{requestId}/Status?status={status}&mediaLink={url}`
 
-Update the status of a media request.
-
-**Parameters:**
-| Name | Type | Location | Description |
-|------|------|----------|-------------|
-| requestId | GUID | Path | The request ID |
-| status | string | Query | "Pending", "Processing", or "Done" |
-| mediaLink | string | Query | (Optional) URL to the media in Jellyfin |
-
-**Example:**
-```bash
-curl -X POST "http://localhost:8096/Ratings/Requests/req123/Status?status=Done&mediaLink=/web/index.html#!/details?id=item123" \
-  -H "Authorization: MediaBrowser Token=\"admin-token\""
-```
-
-**Response:** `200 OK` on success
+Status values: "Pending", "Processing", "Done"
 
 ---
 
@@ -305,20 +176,212 @@ curl -X POST "http://localhost:8096/Ratings/Requests/req123/Status?status=Done&m
 
 **DELETE** `/Ratings/Requests/{requestId}`
 
-Delete a media request.
+---
 
-**Parameters:**
-| Name | Type | Location | Description |
-|------|------|----------|-------------|
-| requestId | GUID | Path | The request ID |
+## Deletion Request Endpoints
 
-**Example:**
-```bash
-curl -X DELETE "http://localhost:8096/Ratings/Requests/req123" \
-  -H "Authorization: MediaBrowser Token=\"admin-token\""
+### Create Deletion Request
+
+**POST** `/Ratings/DeletionRequests`
+
+**Body:**
+```json
+{
+  "requestId": "original-request-guid",
+  "type": "DeleteMedia"
+}
 ```
 
-**Response:** `200 OK` on success
+Types: "DeleteRequest" or "DeleteMedia"
+
+---
+
+### Get Deletion Requests
+
+**GET** `/Ratings/DeletionRequests`
+
+Get all deletion requests (users see their own, admins see all).
+
+---
+
+### Admin Action on Deletion Request
+
+**POST** `/Ratings/DeletionRequests/{requestId}/Action?action={action}&delay={delay}&reason={reason}`
+
+- action: "approve" or "reject"
+- delay (optional): "1h", "1d", "1w", "1m"
+- reason (optional): rejection reason text
+
+---
+
+## User Ban Endpoints
+
+### Create Ban (Admin Only)
+
+**POST** `/Ratings/Bans?userId={id}&banType={type}&duration={duration}`
+
+- banType: "MediaRequest" or "DeletionRequest"
+- duration: "1d", "1w", "1m", "permanent"
+
+---
+
+### Get Active Bans (Admin Only)
+
+**GET** `/Ratings/Bans?banType={type}`
+
+---
+
+### Check If Current User Is Banned
+
+**GET** `/Ratings/Bans/Check?banType={type}`
+
+---
+
+### Lift a Ban (Admin Only)
+
+**DELETE** `/Ratings/Bans/{banId}`
+
+---
+
+## Live Chat Endpoints
+
+### Get Chat Messages
+
+**GET** `/Ratings/Chat/Messages?since={ISO8601}`
+
+Get public chat messages since a timestamp.
+
+**Response:**
+```json
+{
+  "messages": [
+    {
+      "id": "msg-guid",
+      "userId": "user-guid",
+      "userName": "John",
+      "userAvatar": "/Users/user-guid/Images/Primary",
+      "content": "Hello everyone!",
+      "gifUrl": null,
+      "timestamp": "2026-02-18T12:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+### Send Chat Message
+
+**POST** `/Ratings/Chat/Messages`
+
+**Body:**
+```json
+{
+  "content": "Hello everyone!",
+  "gifUrl": null
+}
+```
+
+---
+
+### Delete Chat Message
+
+**DELETE** `/Ratings/Chat/Messages/{id}`
+
+Delete a message (admin can delete any, users can delete own).
+
+---
+
+### Get Online Users
+
+**GET** `/Ratings/Chat/Users/Online`
+
+Get users currently active in chat.
+
+---
+
+### Send Heartbeat
+
+**POST** `/Ratings/Chat/Heartbeat`
+
+Update online presence (called automatically when chat is open).
+
+---
+
+## Private Message (DM) Endpoints
+
+### Search Users for DM
+
+**GET** `/Ratings/Chat/DM/Users?query={search}`
+
+Search users for DM autocomplete. Excludes self.
+
+**Response:**
+```json
+{
+  "users": [
+    {
+      "id": "user-guid",
+      "name": "John",
+      "avatar": "/Users/user-guid/Images/Primary"
+    }
+  ]
+}
+```
+
+---
+
+### Get DM Conversations
+
+**GET** `/Ratings/Chat/DM/Conversations`
+
+Get user's DM threads with unread counts.
+
+**Response:**
+```json
+{
+  "conversations": [
+    {
+      "userId": "other-user-guid",
+      "userName": "John",
+      "userAvatar": "/Users/user-guid/Images/Primary",
+      "lastMessage": "See you later!",
+      "lastTimestamp": "2026-02-18T12:00:00Z",
+      "unreadCount": 3
+    }
+  ]
+}
+```
+
+---
+
+### Get DM Messages
+
+**GET** `/Ratings/Chat/DM/{userId}/Messages?since={ISO8601}`
+
+Get messages with a specific user. Only returns messages where current user is sender or recipient.
+
+---
+
+### Send DM
+
+**POST** `/Ratings/Chat/DM/{userId}/Messages`
+
+**Body:**
+```json
+{
+  "content": "Hey, how are you?",
+  "gifUrl": null
+}
+```
+
+---
+
+### Delete Own DM
+
+**DELETE** `/Ratings/Chat/DM/Messages/{id}`
+
+Delete your own DM message.
 
 ---
 
@@ -330,8 +393,9 @@ All endpoints return standard HTTP error codes:
 |------|-------------|
 | 400 | Bad Request - Invalid parameters |
 | 401 | Unauthorized - Invalid or missing authentication |
-| 403 | Forbidden - Insufficient permissions |
+| 403 | Forbidden - Insufficient permissions or banned |
 | 404 | Not Found - Item or request not found |
+| 429 | Too Many Requests - Rate limit exceeded |
 | 500 | Internal Server Error |
 
 Error response body:
